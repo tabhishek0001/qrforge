@@ -419,6 +419,13 @@
 
   function saveCurrent() {
     if (!state.valid) return;
+
+    // Wi-Fi QR payloads contain the network password. Make the local-storage
+    // consequence explicit before persisting either the payload or form data.
+    if (state.type === "wifi" && !window.confirm(
+      "This Wi-Fi QR code contains your network name and password. Saving it stores the QR payload and form fields (including the password) in this browser's local storage on this device. Anyone with access to this browser profile may be able to read it. Continue?"
+    )) return;
+
     const items = readSaved();
     const title = (state.payload.length > 42 ? state.payload.slice(0, 39) + "…" : state.payload) || typeNames[state.type];
     const formData = {};
