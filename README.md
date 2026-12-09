@@ -28,6 +28,7 @@ Open `index.html` in a modern browser. For consistent local development, serve t
 
 ## Security and privacy
 
+- Saved QR entries are stored in this browser's local storage. Saving a Wi-Fi QR code also stores its network name and password on this device; do not save it on a shared or untrusted browser profile.
 - Static QR payload generation happens in the browser.
 - Never put passwords, payment secrets or other sensitive data into a public QR code.
 - Wi-Fi QR codes contain the network credentials in readable QR payload form.
