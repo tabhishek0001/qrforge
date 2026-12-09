@@ -4,6 +4,6 @@
   "private": true,
   "description": "Browser-first QR code studio",
   "scripts": {
-    "check": "node --check assets/js/app.js"
+    "check": "node --check assets/js/app.js && node tests/privacy-contract.test.js"
   }
 }
