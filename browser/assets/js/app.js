@@ -5,6 +5,42 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const state = { type: "url", payload: "", canvas: null, matrix: null, valid: false, debounce: null, logo: null };
   const storageKey = "qrforge.saved.v1";
+  const fallbackStorage = new Map();
+  let persistentStorage = null;
+  try {
+    const candidate = window.localStorage;
+    const probeKey = storageKey + ".availability-check";
+    candidate.setItem(probeKey, "1");
+    candidate.removeItem(probeKey);
+    persistentStorage = candidate;
+  } catch (_) { persistentStorage = null; }
+  function storageGet(key) {
+    if (persistentStorage) {
+      try { return persistentStorage.getItem(key); }
+      catch (_) { persistentStorage = null; }
+    }
+    return fallbackStorage.has(key) ? fallbackStorage.get(key) : null;
+  }
+  function storageSet(key, content) {
+    if (persistentStorage) {
+      try { persistentStorage.setItem(key, content); return; }
+      catch (_) { persistentStorage = null; }
+    }
+    fallbackStorage.set(key, content);
+  }
+  function storageRemove(key) {
+    if (persistentStorage) {
+      try { persistentStorage.removeItem(key); }
+      catch (_) { persistentStorage = null; }
+    }
+    fallbackStorage.delete(key);
+  }
+  function updateStorageNotice() {
+    const notice = $("#storageNotice");
+    if (!notice) return;
+    notice.hidden = Boolean(persistentStorage);
+    if (!persistentStorage) notice.textContent = "This embedded workspace uses temporary memory because browser storage is restricted. Saved codes clear when this page is reloaded or closed.";
+  }
   const typeNames = { url: "Website URL", text: "Plain text", wifi: "Wi-Fi", whatsapp: "WhatsApp", email: "Email", phone: "Phone", sms: "SMS", vcard: "Contact card", location: "Location", event: "Event", upi: "UPI payment" };
   const iconNames = { url: "fa-link", text: "fa-align-left", wifi: "fa-wifi", whatsapp: "fa-whatsapp", email: "fa-envelope", phone: "fa-phone", sms: "fa-message", vcard: "fa-address-card", location: "fa-location-dot", event: "fa-calendar", upi: "fa-indian-rupee-sign" };
   const fields = {
@@ -315,6 +351,7 @@
     wrap.innerHTML = '<div class="d-flex"><div class="toast-body"></div><button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>';
     $(".toast-body", wrap).textContent = message;
     $("#toastArea").appendChild(wrap);
+    $(".btn-close", wrap).addEventListener("click", () => wrap.remove());
     if (window.bootstrap && window.bootstrap.Toast) {
       const toast = new bootstrap.Toast(wrap, { delay: 2600 });
       toast.show();
@@ -327,13 +364,19 @@
 
   function readSaved() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      const parsed = JSON.parse(storageGet(storageKey) || "[]");
       return Array.isArray(parsed) ? parsed : [];
     } catch (_) { return []; }
   }
   function writeSaved(items) {
-    try { localStorage.setItem(storageKey, JSON.stringify(items.slice(0, 30))); return true; }
-    catch (_) { showToast("Browser storage is full or unavailable."); return false; }
+    try {
+      storageSet(storageKey, JSON.stringify(items.slice(0, 30)));
+      updateStorageNotice();
+      return true;
+    } catch (_) {
+      showToast("Could not save this QR code in the current browser session.");
+      return false;
+    }
   }
   function renderSaved() {
     const list = $("#savedList");
@@ -420,10 +463,12 @@
   function saveCurrent() {
     if (!state.valid) return;
 
-    // Wi-Fi QR payloads contain the network password. Make the local-storage
-    // consequence explicit before persisting either the payload or form data.
+    // Wi-Fi QR payloads contain the network password. Disclose the storage
+    // destination before persisting either the payload or form data.
     if (state.type === "wifi" && !window.confirm(
-      "This Wi-Fi QR code contains your network name and password. Saving it stores the QR payload and form fields (including the password) in this browser's local storage on this device. Anyone with access to this browser profile may be able to read it. Continue?"
+      "This Wi-Fi QR code contains your network name and password. Saving it stores the QR payload and form fields (including the password) in " +
+      (persistentStorage ? "this browser's local storage on this device" : "temporary memory for this open session") +
+      ". Anyone with access to this browser session may be able to read it. Continue?"
     )) return;
 
     const items = readSaved();
@@ -512,13 +557,10 @@
   $("#clearSaved").addEventListener("click", () => {
     if (!readSaved().length) return;
     if (window.confirm("Delete all QR codes saved in this browser?")) {
-      try {
-        localStorage.removeItem(storageKey);
-        renderSaved();
-        showToast("Saved codes cleared.");
-      } catch (_) {
-        showToast("Browser storage is unavailable.");
-      }
+      storageRemove(storageKey);
+      renderSaved();
+      updateStorageNotice();
+      showToast("Saved codes cleared.");
     }
   });
   $("#menuToggle").addEventListener("click", () => {
@@ -529,6 +571,7 @@
     window.setTimeout(() => $("#my-codes").scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   });
 
+  updateStorageNotice();
   renderSaved();
   renderFields();
 })();
