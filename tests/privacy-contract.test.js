@@ -33,4 +33,28 @@ for (const resource of ["vendor/bootstrap/bootstrap.min.css", "vendor/fontawesom
   assert.ok(html.includes(resource), "browser entry must load local resource: " + resource);
 }
 assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:\/\//i);
+
+const appCss = fs.readFileSync("browser/assets/css/app.css", "utf8");
+const bootstrapCss = fs.readFileSync("browser/vendor/bootstrap/bootstrap.min.css", "utf8");
+const fontAwesomeCss = fs.readFileSync("browser/vendor/fontawesome/css/all.min.css", "utf8");
+
+const fieldsBlock = source.match(/const fields = \{([\s\S]*?)\n  \};/);
+assert.ok(fieldsBlock, "all QR payload fields must be declared");
+const payloadTypes = [...fieldsBlock[1].matchAll(/^    ([a-z]+): \[/gm)].map(match => match[1]).sort();
+assert.deepEqual(payloadTypes, ["email", "event", "location", "phone", "sms", "text", "upi", "url", "vcard", "whatsapp", "wifi"].sort(), "all 11 supported payload types must remain available");
+assert.match(source, /function downloadPng\(\)/);
+assert.match(source, /function downloadSvg\(\)/);
+assert.match(source, /state\.canvas\.toBlob/);
+assert.match(source, /image\/svg\+xml;charset=utf-8/);
+assert.match(html, /id="downloadPng"/);
+assert.match(html, /id="downloadSvg"/);
+assert.match(html, /id="storageNotice"/);
+assert.match(html, /Analytics[\s\S]*?SOON/);
+assert.match(html, /Bulk generator[\s\S]*?SOON/);
+for (const [name, css] of [["app", appCss], ["Bootstrap", bootstrapCss], ["Font Awesome", fontAwesomeCss]]) {
+  assert.doesNotMatch(css, /@import\s+(?:url\()?\s*["']?https?:\/\//i, name + " CSS must not import remote stylesheets");
+  assert.doesNotMatch(css, /url\(\s*["']?https?:\/\//i, name + " CSS must not load remote assets");
+}
+assert.match(fontAwesomeCss, /\.\.\/webfonts\//, "Font Awesome fonts must resolve from the bundled package");
+
 console.log("QRForge browser package and privacy contract checks passed.");
