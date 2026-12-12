@@ -65,6 +65,7 @@ assert.match(fontAwesomeCss, /\.\.\/webfonts\//, "Font Awesome fonts must resolv
 
 
 assert.match(source, /channel: "hub-app-storage"/);
+assert.match(source, /parentStorageReady && parentStorageNonce === data\.nonce/, "duplicate parent initialization must not start concurrent storage migrations");
 assert.match(source, /event\.source !== window\.parent/);
 assert.match(source, /https:\/\/docsansar\.com/);
 assert.match(source, /requestParentStorage\("read"\)/);
