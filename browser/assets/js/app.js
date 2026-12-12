@@ -651,8 +651,11 @@
   $("#clearSaved").addEventListener("click", async () => {
     if (!(await readSaved()).length) return;
     if (window.confirm(parentStorageReady ? "Delete all QR codes saved to your Doc Sansar account?" : "Delete all QR codes saved in this browser?")) {
-      if (parentStorageReady) await writeSaved([]);
-      else storageRemove(storageKey);
+      if (parentStorageReady) {
+        if (!(await writeSaved([]))) return;
+      } else {
+        storageRemove(storageKey);
+      }
       await renderSaved();
       updateStorageNotice();
       showToast("Saved codes cleared.");
