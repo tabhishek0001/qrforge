@@ -1,46 +1,36 @@
 # QRForge
 
-**Create. Customize. Connect. Track.**
+**Create. Customize. Connect.**
 
 QRForge is a browser-first QR code studio for creating practical, scan-ready QR codes without requiring an account for basic use.
 
-## MVP scope
+## MVP functionality
 
-- URL, text, email, phone, SMS, WhatsApp, Wi-Fi, UPI payment, vCard, location and calendar event payloads
-- Live QR preview
-- Foreground/background colors, size, margin and error-correction controls
+- 11 payload formats: URL, text, Wi-Fi, WhatsApp, email, phone, SMS, vCard, UPI payment, location and calendar event
+- Live QR preview with configurable foreground/background colors, size and error correction
 - PNG and SVG downloads
-- Browser-side generation; payloads are not sent to a QRForge server
-- Responsive workspace with accessible controls
+- Browser-side QR generation; payloads are not sent to a QRForge server
+- Saved QR library with a clear Wi-Fi credential warning
+- Responsive workspace
 
-## Technology
+## Browser application package
 
-- Static HTML, CSS and JavaScript
-- Bootstrap 5 UI
-- QRCode.js for QR matrix generation
-- Browser Canvas and SVG export
+The deployable application is in `browser/`. Its dependencies are bundled locally under `browser/vendor/`; it does not require runtime CDN access, a PHP server or a database.
 
-No PHP server or database is required for the static generator. Future account-based and dynamic QR functionality will be added as a separate service layer.
+Open `browser/index.html` through a static HTTP server for local testing. The repository root `index.html` forwards to this canonical browser package.
 
-## Run locally
+## Storage and privacy
 
-Open `index.html` in a modern browser. For consistent local development, serve this directory with any static HTTP server.
+- In a standalone browser tab, saved QR entries use that browser profile's local storage when available.
+- In the authenticated Hub customer shell, saved entries synchronize through a nonce-bound parent bridge to encrypted, account-scoped Hub storage. Access is rechecked by Hub on every read/write.
+- In anonymous Hub preview or other restricted opaque-origin contexts, saved entries use temporary in-memory storage and clear when the page is reloaded or closed. Preview cannot access customer records.
+- Saving a Wi-Fi QR code stores its network name and password with the saved record. QRForge asks for explicit confirmation before saving and identifies the storage destination; avoid saving Wi-Fi credentials on shared devices.
+- Static QR payload generation happens locally in the browser. QRForge does not claim that a QR destination is safe; verify destinations before sharing.
 
-## Security and privacy
+## Validation
 
-- Saved QR entries are stored in this browser's local storage. Saving a Wi-Fi QR code also stores its network name and password on this device; do not save it on a shared or untrusted browser profile.
-- Static QR payload generation happens in the browser.
-- Never put passwords, payment secrets or other sensitive data into a public QR code.
-- Wi-Fi QR codes contain the network credentials in readable QR payload form.
-- QRForge does not claim that a QR code destination is safe; verify destinations before sharing.
-
-## Roadmap
-
-1. Static QR Studio MVP
-2. Saved library and bulk CSV generation
-3. Dynamic QR redirects and scan analytics
-4. Plans, teams and API access
+Run `npm run check` with Node.js 22. This checks JavaScript syntax and the privacy/storage contract tests.
 
 ## Status
 
-Initial development on `feature/static-qr-studio-mvp`. The implementation is under review and is not yet production-ready. See `docs/HUB-PRODUCT-LISTING.md` for the Hub listing draft and release checklist.
+The browser package is being prepared for Hub's immutable-release deployment contract. It is not yet approved for a stable production release. See [Hub browser release notes](docs/HUB-BROWSER-RELEASE.md).

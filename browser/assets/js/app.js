@@ -5,6 +5,119 @@
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const state = { type: "url", payload: "", canvas: null, matrix: null, valid: false, debounce: null, logo: null };
   const storageKey = "qrforge.saved.v1";
+  const parentStoragePending = new Map();
+  let parentStorageNonce = null;
+  let parentStorageCounter = 0;
+  let parentStorageReady = false;
+
+  function requestParentStorage(operation, payload) {
+    if (!parentStorageReady || !parentStorageNonce) return Promise.reject(new Error("Account storage is not ready."));
+    const id = "qr" + Date.now().toString(36) + (++parentStorageCounter).toString(36);
+    return new Promise((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        parentStoragePending.delete(id);
+        reject(new Error("Account storage did not respond. Please retry."));
+      }, 10000);
+      parentStoragePending.set(id, { resolve, reject, timeout });
+      window.parent.postMessage({
+        channel: "hub-app-storage",
+        nonce: parentStorageNonce,
+        id,
+        operation,
+        ...(operation === "write" ? { payload } : {})
+      }, "*");
+    });
+  }
+
+  window.addEventListener("message", event => {
+    if (event.source !== window.parent || !["https://docsansar.com", "https://www.docsansar.com"].includes(event.origin)) return;
+    const data = event.data;
+    if (!data || data.channel !== "hub-app-storage" || typeof data.nonce !== "string") return;
+    if (data.type === "init" && /^[a-f0-9]{48}$/.test(data.nonce)) {
+      // The parent may send once during setup and again after iframe load.
+      // Ignore duplicate initialization while the same bridge is already active.
+      if (parentStorageReady && parentStorageNonce === data.nonce) return;
+      parentStorageNonce = data.nonce;
+      parentStorageReady = true;
+      updateStorageNotice();
+      (async () => {
+        try {
+          const remoteItems = await requestParentStorage("read");
+          const localItems = JSON.parse(fallbackStorage.get(storageKey) || "[]");
+          if (Array.isArray(localItems) && localItems.length) {
+            const merged = [...localItems, ...(Array.isArray(remoteItems.items) ? remoteItems.items : [])]
+              .filter((item, index, all) => item && typeof item.id === "string" && all.findIndex(other => other && other.id === item.id) === index)
+              .slice(0, 30);
+            await requestParentStorage("write", JSON.stringify(merged));
+          }
+          fallbackStorage.delete(storageKey);
+          renderSaved();
+        } catch (_) {
+          parentStorageReady = false;
+          updateStorageNotice();
+          renderSaved();
+        }
+      })();
+      return;
+    }
+    if (data.type === "response" && data.nonce === parentStorageNonce && typeof data.id === "string") {
+      const pending = parentStoragePending.get(data.id);
+      if (!pending) return;
+      parentStoragePending.delete(data.id);
+      window.clearTimeout(pending.timeout);
+      if (data.ok) pending.resolve({ items: Array.isArray(data.items) ? data.items : [] });
+      else pending.reject(new Error(data.message || "Account storage request failed."));
+    }
+  });
+  const fallbackStorage = new Map();
+  let persistentStorage = null;
+  try {
+    const candidate = window.localStorage;
+    const probeKey = storageKey + ".availability-check";
+    candidate.setItem(probeKey, "1");
+    candidate.removeItem(probeKey);
+    persistentStorage = candidate;
+  } catch (_) { persistentStorage = null; }
+  function storageGet(key) {
+    if (persistentStorage) {
+      try { return persistentStorage.getItem(key); }
+      catch (_) { persistentStorage = null; }
+    }
+    return fallbackStorage.has(key) ? fallbackStorage.get(key) : null;
+  }
+  function storageSet(key, content) {
+    if (persistentStorage) {
+      try { persistentStorage.setItem(key, content); return; }
+      catch (_) { persistentStorage = null; }
+    }
+    fallbackStorage.set(key, content);
+  }
+  function storageRemove(key) {
+    if (persistentStorage) {
+      try { persistentStorage.removeItem(key); }
+      catch (_) { persistentStorage = null; }
+    }
+    fallbackStorage.delete(key);
+  }
+  function storageDestination() {
+    if (parentStorageReady) return "your encrypted Doc Sansar account storage";
+    if (persistentStorage) return "this browser's local storage on this device";
+    return "temporary memory for this open session";
+  }
+  function updateStorageNotice() {
+    const notice = $("#storageNotice");
+    const saveButton = $("#saveCode");
+    if (saveButton) {
+      saveButton.textContent = parentStorageReady
+        ? "Save to Doc Sansar account"
+        : persistentStorage ? "Save to this browser" : "Save for this session";
+      saveButton.setAttribute("aria-label", saveButton.textContent);
+    }
+    if (!notice) return;
+    notice.hidden = Boolean(parentStorageReady || persistentStorage);
+    if (parentStorageReady) notice.textContent = "Saved codes are securely synchronized with your Doc Sansar account.";
+    else if (!persistentStorage) notice.textContent = "Saved codes use temporary memory and clear when this page is reloaded or closed.";
+  }
   const typeNames = { url: "Website URL", text: "Plain text", wifi: "Wi-Fi", whatsapp: "WhatsApp", email: "Email", phone: "Phone", sms: "SMS", vcard: "Contact card", location: "Location", event: "Event", upi: "UPI payment" };
   const iconNames = { url: "fa-link", text: "fa-align-left", wifi: "fa-wifi", whatsapp: "fa-whatsapp", email: "fa-envelope", phone: "fa-phone", sms: "fa-message", vcard: "fa-address-card", location: "fa-location-dot", event: "fa-calendar", upi: "fa-indian-rupee-sign" };
   const fields = {
@@ -315,6 +428,7 @@
     wrap.innerHTML = '<div class="d-flex"><div class="toast-body"></div><button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>';
     $(".toast-body", wrap).textContent = message;
     $("#toastArea").appendChild(wrap);
+    $(".btn-close", wrap).addEventListener("click", () => wrap.remove());
     if (window.bootstrap && window.bootstrap.Toast) {
       const toast = new bootstrap.Toast(wrap, { delay: 2600 });
       toast.show();
@@ -325,20 +439,40 @@
     }
   }
 
-  function readSaved() {
+  async function readSaved() {
+    if (parentStorageReady) {
+      try {
+        const result = await requestParentStorage("read");
+        return result.items;
+      } catch (error) {
+        parentStorageReady = false;
+        updateStorageNotice();
+        showToast(error.message || "Account storage is temporarily unavailable.");
+      }
+    }
     try {
-      const parsed = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      const parsed = JSON.parse(storageGet(storageKey) || "[]");
       return Array.isArray(parsed) ? parsed : [];
     } catch (_) { return []; }
   }
-  function writeSaved(items) {
-    try { localStorage.setItem(storageKey, JSON.stringify(items.slice(0, 30))); return true; }
-    catch (_) { showToast("Browser storage is full or unavailable."); return false; }
+  async function writeSaved(items) {
+    try {
+      const bounded = items.slice(0, 30);
+      if (parentStorageReady) await requestParentStorage("write", JSON.stringify(bounded));
+      else storageSet(storageKey, JSON.stringify(bounded));
+      updateStorageNotice();
+      return true;
+    } catch (error) {
+      showToast(error.message || "Could not save this QR code. Please retry.");
+      return false;
+    }
   }
-  function renderSaved() {
+  async function renderSaved() {
     const list = $("#savedList");
     const count = $("#savedCount");
-    const items = readSaved();
+    let items = [];
+    try { items = await readSaved(); }
+    catch (error) { showToast(error.message); }
 
     if (count) count.textContent = String(items.length);
     list.replaceChildren();
@@ -397,10 +531,10 @@
       const deleteIcon = document.createElement("i");
       deleteIcon.className = "fa-regular fa-trash-can";
       deleteButton.appendChild(deleteIcon);
-      deleteButton.addEventListener("click", () => {
-        const remaining = readSaved().filter(saved => saved && saved.id !== item.id);
-        if (writeSaved(remaining)) {
-          renderSaved();
+      deleteButton.addEventListener("click", async () => {
+        const remaining = (await readSaved()).filter(saved => saved && saved.id !== item.id);
+        if (await writeSaved(remaining)) {
+          await renderSaved();
           showToast("Saved QR code deleted.");
         }
       });
@@ -417,16 +551,18 @@
     }
   }
 
-  function saveCurrent() {
+  async function saveCurrent() {
     if (!state.valid) return;
 
-    // Wi-Fi QR payloads contain the network password. Make the local-storage
-    // consequence explicit before persisting either the payload or form data.
+    // Wi-Fi QR payloads contain the network password. Disclose the storage
+    // destination before persisting either the payload or form data.
     if (state.type === "wifi" && !window.confirm(
-      "This Wi-Fi QR code contains your network name and password. Saving it stores the QR payload and form fields (including the password) in this browser's local storage on this device. Anyone with access to this browser profile may be able to read it. Continue?"
+      "This Wi-Fi QR code contains your network name and password. Saving it stores the QR payload and form fields (including the password) in " +
+      storageDestination() +
+      ". Anyone with access to this browser session may be able to read it. Continue?"
     )) return;
 
-    const items = readSaved();
+    const items = await readSaved();
     const title = (state.payload.length > 42 ? state.payload.slice(0, 39) + "…" : state.payload) || typeNames[state.type];
     const formData = {};
     fields[state.type].forEach(field => {
@@ -434,7 +570,13 @@
       if (el) formData[field.id] = el.type === "checkbox" ? el.checked : el.value;
     });
     items.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: state.type, title, payload: state.payload, formData, savedAt: new Date().toISOString(), settings: qrSettings() });
-    if (writeSaved(items)) { renderSaved(); showToast("QR code saved in this browser."); }
+    if (await writeSaved(items)) {
+      await renderSaved();
+      showToast(parentStorageReady
+        ? "QR code saved to your Doc Sansar account."
+        : persistentStorage ? "QR code saved in this browser."
+          : "QR code saved for this session only.");
+    }
   }
   function loadSaved(item) {
     chooseType(item.type);
@@ -509,16 +651,17 @@
     renderFields();
     showToast("Fields cleared.");
   });
-  $("#clearSaved").addEventListener("click", () => {
-    if (!readSaved().length) return;
-    if (window.confirm("Delete all QR codes saved in this browser?")) {
-      try {
-        localStorage.removeItem(storageKey);
-        renderSaved();
-        showToast("Saved codes cleared.");
-      } catch (_) {
-        showToast("Browser storage is unavailable.");
+  $("#clearSaved").addEventListener("click", async () => {
+    if (!(await readSaved()).length) return;
+    if (window.confirm(parentStorageReady ? "Delete all QR codes saved to your Doc Sansar account?" : "Delete all QR codes saved in this browser?")) {
+      if (parentStorageReady) {
+        if (!(await writeSaved([]))) return;
+      } else {
+        storageRemove(storageKey);
       }
+      await renderSaved();
+      updateStorageNotice();
+      showToast("Saved codes cleared.");
     }
   });
   $("#menuToggle").addEventListener("click", () => {
@@ -529,6 +672,7 @@
     window.setTimeout(() => $("#my-codes").scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   });
 
+  updateStorageNotice();
   renderSaved();
   renderFields();
 })();
