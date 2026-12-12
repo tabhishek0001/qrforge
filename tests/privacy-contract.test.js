@@ -20,7 +20,7 @@ assert.match(source, /temporary memory for this open session/i);
 assert.match(source, /local storage on this device/i);
 assert.match(source, /const fallbackStorage = new Map\(\)/);
 assert.match(source, /window\.localStorage/);
-assert.match(source, /temporary and clear when this page is reloaded or closed/i);
+assert.match(source, /temporary memory and clear when this page is reloaded or closed/i);
 assert.match(source, /function storageDestination\(\)/);
 assert.match(source, /Save to Doc Sansar account/);
 assert.match(source, /Save for this session/);
@@ -69,7 +69,7 @@ assert.match(source, /event\.source !== window\.parent/);
 assert.match(source, /https:\/\/docsansar\.com/);
 assert.match(source, /requestParentStorage\("read"\)/);
 assert.match(source, /requestParentStorage\("write"/);
-assert.match(source, /encrypted storage in your Doc Sansar account/);
+assert.match(source, /your encrypted Doc Sansar account storage/);
 assert.match(source, /temporary memory for this open session/);
 assert.match(source, /parentStoragePending/);
 
