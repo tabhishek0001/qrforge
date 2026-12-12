@@ -426,8 +426,14 @@
 
   async function readSaved() {
     if (parentStorageReady) {
-      const result = await requestParentStorage("read");
-      return result.items;
+      try {
+        const result = await requestParentStorage("read");
+        return result.items;
+      } catch (error) {
+        parentStorageReady = false;
+        updateStorageNotice();
+        showToast(error.message || "Account storage is temporarily unavailable.");
+      }
     }
     try {
       const parsed = JSON.parse(storageGet(storageKey) || "[]");
