@@ -19,7 +19,7 @@ Hub embeds browser applications in an opaque-origin sandbox. QRForge uses three 
 
 The Wi-Fi save confirmation remains mandatory before saved payload or form data is read and persisted. It identifies whether data is going to encrypted Hub account storage, local browser storage, or temporary memory.
 
-The Hub storage implementation is in Hub PR #90. Before enabling customer persistence in production, apply phase25_qrforge_customer_storage_migration.sql and configure HUB_APP_STORAGE_SECRET (at least 32 characters) or the existing FILE_ENCRYPTION_KEY.
+The Hub storage implementation is in Hub PR #90. The current production rollout prerequisites were confirmed by the operator on 2026-12-12: migration `phase25_qrforge_customer_storage_migration` is applied and `HUB_APP_STORAGE_SECRET` is configured. The secret value must never be committed to this repository. A successful browser-level customer-storage smoke test is still required before treating persistence as production-verified.
 
 ## Bundled dependencies
 
@@ -32,9 +32,9 @@ See `browser/vendor/THIRD-PARTY-NOTICES.md` and `browser/vendor/licenses/`.
 ## Release gates still required
 
 1. Run `npm run check` on the Windows self-hosted runner.
-2. Apply Hub migration phase 25 and verify the storage encryption key is configured before enabling persistent customer storage.
 2. Add browser-level tests for all 11 payload formats, rendering, PNG/SVG export, responsive layout, storage-denied mode and Wi-Fi warning cancellation.
 3. Inspect keyboard navigation, focus states, contrast and mobile layout.
 4. Verify the browser package works with network access blocked.
-5. Publish a stable semantic version only after all checks pass.
-6. Synchronize the exact stable tag to Hub in a reviewed PR. Do not create a Hub release snapshot from this development branch.
+5. Verify customer storage persists across reloads and devices, while preview remains disposable and isolated.
+6. Publish a stable semantic version only after all checks pass.
+7. Synchronize the exact stable tag to Hub in a reviewed PR. Do not create a Hub release snapshot from this development branch.
