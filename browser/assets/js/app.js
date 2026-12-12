@@ -34,6 +34,9 @@
     const data = event.data;
     if (!data || data.channel !== "hub-app-storage" || typeof data.nonce !== "string") return;
     if (data.type === "init" && /^[a-f0-9]{48}$/.test(data.nonce)) {
+      // The parent may send once during setup and again after iframe load.
+      // Ignore duplicate initialization while the same bridge is already active.
+      if (parentStorageReady && parentStorageNonce === data.nonce) return;
       parentStorageNonce = data.nonce;
       parentStorageReady = true;
       updateStorageNotice();
