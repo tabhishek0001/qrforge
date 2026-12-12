@@ -72,5 +72,8 @@ assert.match(source, /requestParentStorage\("write"/);
 assert.match(source, /your encrypted Doc Sansar account storage/);
 assert.match(source, /temporary memory for this open session/);
 assert.match(source, /parentStoragePending/);
+const clearSaved = source.slice(source.indexOf('$("#clearSaved")'), source.indexOf('$("#menuToggle")'));
+assert.match(clearSaved, /if \(!\(await writeSaved\(\[\]\)\)\) return;/, "clear-all must stop when account storage rejects the deletion");
+assert.ok(clearSaved.indexOf("await writeSaved([])") < clearSaved.indexOf('showToast("Saved codes cleared.")'), "clear-all success feedback must follow a successful account write");
 
 console.log("QRForge browser package and privacy contract checks passed.");
