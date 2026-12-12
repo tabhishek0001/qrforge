@@ -10,9 +10,16 @@
 
 ## Restricted-origin storage
 
-Hub embeds browser applications in an opaque-origin sandbox. QRForge first probes browser local storage. If the browser denies access, it uses an in-memory adapter and displays a visible notice explaining that saved entries are cleared on reload or close. This prevents a storage exception from breaking the studio and avoids sharing preview data with the normal product origin.
+Hub embeds browser applications in an opaque-origin sandbox. QRForge uses three explicit storage modes:
 
-The Wi-Fi save confirmation remains mandatory before the saved payload or form data is read and persisted. It explicitly describes whether data will be stored persistently in local storage or temporarily in memory.
+- **Hub customer mode:** the iframe sends a narrow read/write message to its exact parent window. The parent accepts messages only from that iframe's opaque origin and a per-page random nonce, then calls the authenticated Hub endpoint with the Hub session and CSRF token. Hub rechecks current product entitlement on every operation.
+- **Hub customer data at rest:** Hub stores the saved QR library per product and account, encrypted with AES-256-GCM. The product slug and user ID are authenticated as additional data. The service enforces 30 entries and a 64 KB total payload limit.
+- **Preview / restricted mode:** no customer storage bridge is injected. QRForge uses disposable in-memory storage; preview data cannot read or overwrite customer records.
+- **Standalone mode:** local storage is used when the browser permits it.
+
+The Wi-Fi save confirmation remains mandatory before saved payload or form data is read and persisted. It identifies whether data is going to encrypted Hub account storage, local browser storage, or temporary memory.
+
+The Hub storage implementation is in Hub PR #90. Before enabling customer persistence in production, apply phase25_qrforge_customer_storage_migration.sql and configure HUB_APP_STORAGE_SECRET (at least 32 characters) or the existing FILE_ENCRYPTION_KEY.
 
 ## Bundled dependencies
 
@@ -25,6 +32,7 @@ See `browser/vendor/THIRD-PARTY-NOTICES.md` and `browser/vendor/licenses/`.
 ## Release gates still required
 
 1. Run `npm run check` on the Windows self-hosted runner.
+2. Apply Hub migration phase 25 and verify the storage encryption key is configured before enabling persistent customer storage.
 2. Add browser-level tests for all 11 payload formats, rendering, PNG/SVG export, responsive layout, storage-denied mode and Wi-Fi warning cancellation.
 3. Inspect keyboard navigation, focus states, contrast and mobile layout.
 4. Verify the browser package works with network access blocked.
