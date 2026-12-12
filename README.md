@@ -21,9 +21,10 @@ Open `browser/index.html` through a static HTTP server for local testing. The re
 
 ## Storage and privacy
 
-- When normal browser storage is available, saved QR entries are stored in that browser profile's local storage.
-- In restricted or opaque-origin embeds, QRForge falls back to in-memory storage. Saved entries are temporary and clear when the page is reloaded or closed.
-- Saving a Wi-Fi QR code stores its network name and password with the saved record. QRForge asks for explicit confirmation before saving; do not save Wi-Fi credentials in shared or untrusted browser sessions.
+- In a standalone browser tab, saved QR entries use that browser profile's local storage when available.
+- In the authenticated Hub customer shell, saved entries synchronize through a nonce-bound parent bridge to encrypted, account-scoped Hub storage. Access is rechecked by Hub on every read/write.
+- In anonymous Hub preview or other restricted opaque-origin contexts, saved entries use temporary in-memory storage and clear when the page is reloaded or closed. Preview cannot access customer records.
+- Saving a Wi-Fi QR code stores its network name and password with the saved record. QRForge asks for explicit confirmation before saving and identifies the storage destination; avoid saving Wi-Fi credentials on shared devices.
 - Static QR payload generation happens locally in the browser. QRForge does not claim that a QR destination is safe; verify destinations before sharing.
 
 ## Validation
