@@ -96,12 +96,24 @@
     }
     fallbackStorage.delete(key);
   }
+  function storageDestination() {
+    if (parentStorageReady) return "your encrypted Doc Sansar account storage";
+    if (persistentStorage) return "this browser's local storage on this device";
+    return "temporary memory for this open session";
+  }
   function updateStorageNotice() {
     const notice = $("#storageNotice");
+    const saveButton = $("#saveCode");
+    if (saveButton) {
+      saveButton.textContent = parentStorageReady
+        ? "Save to Doc Sansar account"
+        : persistentStorage ? "Save to this browser" : "Save for this session";
+      saveButton.setAttribute("aria-label", saveButton.textContent);
+    }
     if (!notice) return;
     notice.hidden = Boolean(parentStorageReady || persistentStorage);
     if (parentStorageReady) notice.textContent = "Saved codes are securely synchronized with your Doc Sansar account.";
-    else if (!persistentStorage) notice.textContent = "This embedded workspace is connecting to account storage. Until connected, saved codes remain temporary and clear when this page is reloaded or closed.";
+    else if (!persistentStorage) notice.textContent = "Saved codes use temporary memory and clear when this page is reloaded or closed.";
   }
   const typeNames = { url: "Website URL", text: "Plain text", wifi: "Wi-Fi", whatsapp: "WhatsApp", email: "Email", phone: "Phone", sms: "SMS", vcard: "Contact card", location: "Location", event: "Event", upi: "UPI payment" };
   const iconNames = { url: "fa-link", text: "fa-align-left", wifi: "fa-wifi", whatsapp: "fa-whatsapp", email: "fa-envelope", phone: "fa-phone", sms: "fa-message", vcard: "fa-address-card", location: "fa-location-dot", event: "fa-calendar", upi: "fa-indian-rupee-sign" };
@@ -543,7 +555,7 @@
     // destination before persisting either the payload or form data.
     if (state.type === "wifi" && !window.confirm(
       "This Wi-Fi QR code contains your network name and password. Saving it stores the QR payload and form fields (including the password) in " +
-      (parentStorageReady ? "encrypted storage in your Doc Sansar account" : persistentStorage ? "this browser's local storage on this device" : "temporary memory for this open session") +
+      storageDestination() +
       ". Anyone with access to this browser session may be able to read it. Continue?"
     )) return;
 
@@ -555,7 +567,13 @@
       if (el) formData[field.id] = el.type === "checkbox" ? el.checked : el.value;
     });
     items.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: state.type, title, payload: state.payload, formData, savedAt: new Date().toISOString(), settings: qrSettings() });
-    if (await writeSaved(items)) { await renderSaved(); showToast(parentStorageReady ? "QR code saved to your Doc Sansar account." : "QR code saved in this browser."); }
+    if (await writeSaved(items)) {
+      await renderSaved();
+      showToast(parentStorageReady
+        ? "QR code saved to your Doc Sansar account."
+        : persistentStorage ? "QR code saved in this browser."
+          : "QR code saved for this session only.");
+    }
   }
   function loadSaved(item) {
     chooseType(item.type);
