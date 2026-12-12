@@ -57,4 +57,14 @@ for (const [name, css] of [["app", appCss], ["Bootstrap", bootstrapCss], ["Font 
 }
 assert.match(fontAwesomeCss, /\.\.\/webfonts\//, "Font Awesome fonts must resolve from the bundled package");
 
+
+assert.match(source, /channel: "hub-app-storage"/);
+assert.match(source, /event\.source !== window\.parent/);
+assert.match(source, /https:\/\/docsansar\.com/);
+assert.match(source, /requestParentStorage\("read"\)/);
+assert.match(source, /requestParentStorage\("write"/);
+assert.match(source, /encrypted storage in your Doc Sansar account/);
+assert.match(source, /temporary memory for this open session/);
+assert.match(source, /parentStoragePending/);
+
 console.log("QRForge browser package and privacy contract checks passed.");
