@@ -31,7 +31,7 @@ See `browser/vendor/THIRD-PARTY-NOTICES.md` and `browser/vendor/licenses/`.
 
 ## Release gates still required
 
-1. Run `npm run check` on the Windows self-hosted runner.
+1. Run `npm run check` on the GitHub-hosted Ubuntu runner.
 2. Add browser-level tests for all 11 payload formats, rendering, PNG/SVG export, responsive layout, storage-denied mode and Wi-Fi warning cancellation.
 3. Inspect keyboard navigation, focus states, contrast and mobile layout.
 4. Verify the browser package works with network access blocked.
