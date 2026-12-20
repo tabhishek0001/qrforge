@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const source = fs.readFileSync("browser/assets/js/app.js", "utf8");
 const html = fs.readFileSync("browser/index.html", "utf8");
 const app = fs.readFileSync("browser/assets/js/app.js", "utf8");
+const appCss = fs.readFileSync("browser/assets/css/app.css", "utf8");
 const readme = fs.readFileSync("README.md", "utf8");
 const manifest = JSON.parse(fs.readFileSync(".browser-app-manifest.json", "utf8"));
 
@@ -48,7 +49,6 @@ for (const resource of ["vendor/bootstrap/bootstrap.min.css", "vendor/fontawesom
 }
 assert.doesNotMatch(html, /<(?:script|link)[^>]+(?:src|href)=["']https?:\/\//i);
 
-const appCss = fs.readFileSync("browser/assets/css/app.css", "utf8");
 
 const bootstrapCss = fs.readFileSync("browser/vendor/bootstrap/bootstrap.min.css", "utf8");
 const fontAwesomeCss = fs.readFileSync("browser/vendor/fontawesome/css/all.min.css", "utf8");
