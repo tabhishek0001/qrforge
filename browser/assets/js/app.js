@@ -672,7 +672,9 @@
     window.setTimeout(() => $("#my-codes").scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   });
 
+  const requestedType = new URLSearchParams(window.location.search).get("type");
+  if (requestedType && Object.prototype.hasOwnProperty.call(fields, requestedType)) chooseType(requestedType);
   updateStorageNotice();
   renderSaved();
-  renderFields();
+  if (!requestedType || !Object.prototype.hasOwnProperty.call(fields, requestedType)) renderFields();
 })();
