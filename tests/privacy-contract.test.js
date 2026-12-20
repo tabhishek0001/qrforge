@@ -38,7 +38,7 @@ assert.deepEqual(manifest.app.capabilities, []);
 assert.match(html, /DOC SANSAR/);
 assert.match(html, /Doc Sansar QRForge home/);
 assert.match(html, /A Doc Sansar tool/);
-assert.match(appCss, /--violet:#059669/);
+assert.match(appCss, /--brand:#059669/);
 assert.doesNotMatch(appCss, /#6d5ce7|#5948d5|#806eff/);
 for (const resource of ["vendor/bootstrap/bootstrap.min.css", "vendor/fontawesome/css/all.min.css", "vendor/qrcode-generator/qrcode.js", "assets/css/app.css", "assets/js/app.js"]) {
   assert.ok(html.includes(resource), "browser entry must load local resource: " + resource);
