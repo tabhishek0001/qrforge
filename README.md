@@ -15,6 +15,10 @@ QRForge is a browser-first QR code studio for creating practical, scan-ready QR 
 - Saved QR library with a clear Wi-Fi credential warning
 - Responsive workspace
 
+## Search-friendly QR tool pages
+
+The root page is an indexable QR tool directory. Each of the 11 supported QR formats has a dedicated crawlable landing page under `tools/<tool-name>/`, with unique titles and descriptions, canonical paths, Open Graph metadata, WebApplication and FAQPage structured data, helpful instructions, internal links and a deep link that opens the matching generator mode. Keep the deployed site's sitemap and canonical host aligned with the actual production domain before launch.
+
 ## Browser application package
 
 The deployable application is in `browser/`. Its dependencies are bundled locally under `browser/vendor/`; it does not require runtime CDN access, a PHP server or a database.
