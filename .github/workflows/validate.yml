@@ -17,5 +17,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
+      - name: Check JavaScript syntax and privacy contracts
         run: npm run check
