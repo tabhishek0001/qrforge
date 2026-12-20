@@ -1,5 +1,7 @@
 # QRForge
 
+*A Doc Sansar browser tool.*
+
 **Create. Customize. Connect.**
 
 QRForge is a browser-first QR code studio for creating practical, scan-ready QR codes without requiring an account for basic use.
